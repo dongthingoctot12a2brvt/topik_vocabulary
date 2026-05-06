@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>KR Học tiếng Hàn</title>
+
+<style>
+body{
+ font-family:Arial;
+ background:linear-gradient(135deg,#667eea,#764ba2);
+ color:white;
+ text-align:center;
+ margin:0;
+}
+
+/* TITLE */
+h1{
+ font-size:42px;
+ margin-top:20px;
+}
+
+/* QUESTION */
+h2{
+ font-size:48px;
+ margin:30px 10px;
+}
+
+/* BUTTON MENU */
+button{
+ padding:10px 15px;
+ margin:5px;
+ border:none;
+ border-radius:12px;
+ cursor:pointer;
+ font-size:18px;
+}
+
+/* ANSWER */
+.answer{
+ display:block;
+ width:90%;
+ max-width:600px;
+ margin:12px auto;
+ font-size:26px;
+ padding:18px;
+ border-radius:16px;
+ font-weight:bold;
+ transition:0.2s;
+ color:white;
+}
+
+.answer:hover{transform:scale(1.05);}
+.answer:active{transform:scale(0.95);}
+
+.a{background:#ff6b6b;}
+.b{background:#4ecdc4;}
+.c{background:#f7b731;}
+.d{background:#5f27cd;}
+
+.correct{background:#2ecc71 !important;}
+.wrong{background:#e74c3c !important;}
+
+/* FLASHCARD */
+.card{
+ margin:30px auto;
+ width:400px;
+ height:250px;
+ perspective:1000px;
+}
+.inner{
+ width:100%;
+ height:100%;
+ transition:0.6s;
+ transform-style:preserve-3d;
+}
+.flip .inner{transform:rotateY(180deg);}
+.front,.back{
+ position:absolute;
+ width:100%;
+ height:100%;
+ line-height:250px;
+ font-size:40px;
+ border-radius:15px;
+ backface-visibility:hidden;
+}
+.front{background:#00c6ff;}
+.back{background:#ff758c;transform:rotateY(180deg);}
+
+.hidden{display:none;}
+
+@media(max-width:600px){
+ h2{font-size:32px;}
+ .answer{font-size:20px;}
+ .card{width:90%;height:200px;}
+ .front,.back{font-size:28px;}
+}
+</style>
+</head>
+
+<body>
+
+<h1>🇰🇷 KR Học tiếng Hàn</h1>
+
+<button onclick="show('flash')">Flashcard</button>
+<button onclick="show('quiz')">Quiz H→V</button>
+<button onclick="show('quiz2')">Quiz V→H</button>
+<button onclick="show('test')">Mã đề</button>
+
+<!-- FLASH -->
+<div id="flash">
+<div class="card" onclick="flip()" id="card">
+<div class="inner">
+<div class="front" id="ko">나라</div>
+<div class="back" id="vi">đất nước</div>
+</div>
+</div>
+<button onclick="next()">Next</button>
+<button onclick="speak()">🔊</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="hidden">
+<h2 id="q1"></h2>
+<div id="ans1"></div>
+</div>
+
+<div id="quiz2" class="hidden">
+<h2 id="q2"></h2>
+<div id="ans2"></div>
+</div>
+
+<!-- TEST -->
+<div id="test" class="hidden">
+<h2 id="testQ"></h2>
+<div id="testAns"></div>
+<div id="score"></div>
+</div>
+
+<script>
+
+// ===== DATA =====
+const words = [
+{ko:"나라",vi:"đất nước"},
+{ko:"국적",vi:"quốc tịch"},
+
+{ko:"독일",vi:"Đức"},
+{ko:"독일 사람",vi:"người Đức"},
+{ko:"미국",vi:"Mỹ"},
+{ko:"미국 사람",vi:"người Mỹ"},
+{ko:"영국",vi:"Anh"},
+{ko:"영국 사람",vi:"người Anh"},
+{ko:"일본",vi:"Nhật Bản"},
+{ko:"일본 사람",vi:"người Nhật"},
+{ko:"중국",vi:"Trung Quốc"},
+{ko:"중국 사람",vi:"người Trung Quốc"},
+{ko:"프랑스",vi:"Pháp"},
+{ko:"프랑스 사람",vi:"người Pháp"},
+{ko:"한국",vi:"Hàn Quốc"},
+{ko:"한국 사람",vi:"người Hàn Quốc"},
+{ko:"호주",vi:"Úc"},
+{ko:"호주 사람",vi:"người Úc"},
+
+{ko:"직업",vi:"nghề nghiệp"},
+{ko:"가수",vi:"ca sĩ"},
+{ko:"군인",vi:"quân nhân"},
+{ko:"기자",vi:"nhà báo"},
+{ko:"선생님",vi:"giáo viên"},
+{ko:"요리사",vi:"đầu bếp"},
+{ko:"의사",vi:"bác sĩ"},
+{ko:"학생",vi:"học sinh"},
+{ko:"회사원",vi:"nhân viên công ty"},
+{ko:"주부",vi:"nội trợ"},
+
+{ko:"인사",vi:"chào hỏi"},
+{ko:"인사말",vi:"lời chào"},
+
+{ko:"가방",vi:"túi xách"},
+{ko:"공책",vi:"vở"},
+{ko:"볼펜",vi:"bút bi"},
+{ko:"연필",vi:"bút chì"},
+{ko:"의자",vi:"ghế"},
+{ko:"지우개",vi:"cục tẩy"},
+{ko:"책",vi:"sách"},
+{ko:"책상",vi:"bàn học"},
+{ko:"모자",vi:"mũ"},
+{ko:"사전",vi:"từ điển"},
+{ko:"시계",vi:"đồng hồ"},
+{ko:"신문",vi:"báo"},
+{ko:"안경",vi:"kính"},
+{ko:"우산",vi:"ô"},
+{ko:"카메라",vi:"máy ảnh"},
+{ko:"휴대폰",vi:"điện thoại"},
+
+{ko:"공부하다",vi:"học"},
+{ko:"밥을 먹다",vi:"ăn cơm"},
+{ko:"숙제를 하다",vi:"làm bài tập"},
+{ko:"영화를 보다",vi:"xem phim"},
+{ko:"옷을 사다",vi:"mua quần áo"},
+{ko:"운동하다",vi:"tập thể dục"},
+{ko:"일하다",vi:"làm việc"},
+{ko:"자다",vi:"ngủ"},
+{ko:"책을 읽다",vi:"đọc sách"},
+{ko:"친구를 만나다",vi:"gặp bạn"},
+{ko:"커피를 마시다",vi:"uống cà phê"},
+{ko:"태권도를 배우다",vi:"học taekwondo"},
+
+{ko:"공원",vi:"công viên"},
+{ko:"극장",vi:"rạp phim"},
+{ko:"도서관",vi:"thư viện"},
+{ko:"백화점",vi:"trung tâm thương mại"},
+{ko:"시장",vi:"chợ"},
+{ko:"식당",vi:"nhà hàng"},
+{ko:"집",vi:"nhà"},
+{ko:"커피숍",vi:"quán cà phê"},
+{ko:"학교",vi:"trường học"},
+{ko:"회사",vi:"công ty"},
+{ko:"가게",vi:"cửa hàng"},
+{ko:"공항",vi:"sân bay"},
+{ko:"대사관",vi:"đại sứ quán"},
+{ko:"미용실",vi:"tiệm tóc"},
+{ko:"병원",vi:"bệnh viện"},
+{ko:"약국",vi:"hiệu thuốc"},
+{ko:"우체국",vi:"bưu điện"},
+{ko:"은행",vi:"ngân hàng"},
+
+{ko:"앞",vi:"phía trước"},
+{ko:"뒤",vi:"phía sau"},
+{ko:"옆",vi:"bên cạnh"},
+{ko:"위",vi:"phía trên"},
+{ko:"아래",vi:"phía dưới"},
+{ko:"밑",vi:"bên dưới"},
+{ko:"안",vi:"bên trong"},
+
+{ko:"일",vi:"một (Hán)"},
+{ko:"이",vi:"hai (Hán)"},
+{ko:"삼",vi:"ba (Hán)"},
+{ko:"사",vi:"bốn (Hán)"},
+{ko:"오",vi:"năm (Hán)"},
+{ko:"육",vi:"sáu (Hán)"},
+{ko:"칠",vi:"bảy (Hán)"},
+{ko:"팔",vi:"tám (Hán)"},
+{ko:"구",vi:"chín (Hán)"},
+{ko:"십",vi:"mười (Hán)"},
+
+{ko:"하나",vi:"một"},
+{ko:"둘",vi:"hai"},
+{ko:"셋",vi:"ba"},
+{ko:"넷",vi:"bốn"},
+{ko:"다섯",vi:"năm"},
+{ko:"여섯",vi:"sáu"},
+{ko:"일곱",vi:"bảy"},
+{ko:"여덟",vi:"tám"},
+{ko:"아홉",vi:"chín"},
+{ko:"열",vi:"mười"},
+
+{ko:"월요일",vi:"thứ 2"},
+{ko:"화요일",vi:"thứ 3"},
+{ko:"수요일",vi:"thứ 4"},
+{ko:"목요일",vi:"thứ 5"},
+{ko:"금요일",vi:"thứ 6"},
+{ko:"토요일",vi:"thứ 7"},
+{ko:"일요일",vi:"chủ nhật"},
+{ko:"주말",vi:"cuối tuần"},
+
+{ko:"김치",vi:"kim chi"},
+{ko:"라면",vi:"mì"},
+{ko:"불고기",vi:"thịt nướng"},
+{ko:"비빔밥",vi:"cơm trộn"},
+{ko:"피자",vi:"pizza"},
+{ko:"햄버거",vi:"hamburger"},
+
+{ko:"사과",vi:"táo"},
+{ko:"수박",vi:"dưa hấu"},
+{ko:"딸기",vi:"dâu"},
+{ko:"귤",vi:"quýt"},
+
+{ko:"덥다",vi:"nóng"},
+{ko:"춥다",vi:"lạnh"},
+{ko:"따뜻하다",vi:"ấm"},
+{ko:"시원하다",vi:"mát"},
+{ko:"맑다",vi:"trong"},
+{ko:"흐리다",vi:"u ám"},
+{ko:"비가 오다",vi:"mưa"},
+{ko:"눈이 오다",vi:"tuyết rơi"},
+
+{ko:"봄",vi:"mùa xuân"},
+{ko:"여름",vi:"mùa hè"},
+{ko:"가을",vi:"mùa thu"},
+{ko:"겨울",vi:"mùa đông"},
+
+{ko:"쉽다",vi:"dễ"},
+{ko:"어렵다",vi:"khó"},
+{ko:"가볍다",vi:"nhẹ"},
+{ko:"무겁다",vi:"nặng"},
+{ko:"맵다",vi:"cay"},
+
+{ko:"축구를 하다",vi:"chơi bóng đá"},
+{ko:"농구를 하다",vi:"chơi bóng rổ"},
+{ko:"골프를 치다",vi:"chơi golf"},
+{ko:"게임을 하다",vi:"chơi game"},
+{ko:"자전거를 타다",vi:"đi xe đạp"},
+{ko:"여행을 하다",vi:"du lịch"}
+];
+// ===== SOUND =====
+function playCorrect(){new Audio("https://www.soundjay.com/human/applause-8.mp3").play();}
+function playWrong(){new Audio("https://www.soundjay.com/button/beep-10.mp3").play();}
+
+// ===== MODE =====
+function show(id){
+ ["flash","quiz","quiz2","test"].forEach(x=>document.getElementById(x).classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+
+ if(id==="quiz") newQuiz();
+ if(id==="quiz2") newQuiz2();
+ if(id==="test") startTest();
+}
+
+// ===== FLASH =====
+let current=0;
+function flip(){card.classList.toggle("flip");}
+function next(){
+ card.classList.remove("flip");
+ current=Math.floor(Math.random()*words.length);
+ ko.innerText=words[current].ko;
+ vi.innerText=words[current].vi;
+}
+function speak(){
+ let msg=new SpeechSynthesisUtterance(words[current].ko);
+ msg.lang="ko-KR";
+ speechSynthesis.speak(msg);
+}
+
+// ===== QUIZ =====
+let correct="";
+function newQuiz(){
+ let q=words[Math.floor(Math.random()*words.length)];
+ correct=q.vi;
+ q1.innerText=q.ko;
+
+ let opts=[q.vi];
+ while(opts.length<4){
+  let r=words[Math.floor(Math.random()*words.length)].vi;
+  if(!opts.includes(r)) opts.push(r);
+ }
+ opts.sort(()=>Math.random()-0.5);
+
+ let labels=["A","B","C","D"];
+ ans1.innerHTML=opts.map((o,i)=>`<button class="answer ${labels[i].toLowerCase()}" onclick="check(this,'${o}')">${labels[i]}. ${o}</button>`).join("");
+}
+
+function check(btn,ans){
+ let buttons=document.querySelectorAll("#ans1 button");
+ buttons.forEach(b=>b.disabled=true);
+
+ if(ans===correct){
+  btn.classList.add("correct");
+  q1.innerText += " ✅";
+  playCorrect();
+ } else {
+  btn.classList.add("wrong");
+  q1.innerText += " ❌";
+  buttons.forEach(b=>{
+   if(b.innerText.includes(correct)) b.classList.add("correct");
+  });
+  playWrong();
+ }
+
+ setTimeout(newQuiz,1200);
+}
+
+// ===== QUIZ2 =====
+let correct2="";
+function newQuiz2(){
+ let q=words[Math.floor(Math.random()*words.length)];
+ correct2=q.ko;
+ q2.innerText=q.vi;
+
+ let opts=[q.ko];
+ while(opts.length<4){
+  let r=words[Math.floor(Math.random()*words.length)].ko;
+  if(!opts.includes(r)) opts.push(r);
+ }
+ opts.sort(()=>Math.random()-0.5);
+
+ let labels=["A","B","C","D"];
+ ans2.innerHTML=opts.map((o,i)=>`<button class="answer ${labels[i].toLowerCase()}" onclick="check2(this,'${o}')">${labels[i]}. ${o}</button>`).join("");
+}
+
+function check2(btn,ans){
+ let buttons=document.querySelectorAll("#ans2 button");
+ buttons.forEach(b=>b.disabled=true);
+
+ if(ans===correct2){
+  btn.classList.add("correct");
+  q2.innerText += " ✅";
+  playCorrect();
+ } else {
+  btn.classList.add("wrong");
+  q2.innerText += " ❌";
+  buttons.forEach(b=>{
+   if(b.innerText.includes(correct2)) b.classList.add("correct");
+  });
+  playWrong();
+ }
+
+ setTimeout(newQuiz2,1200);
+}
+
+// ===== TEST =====
+let testSet=[],i=0,scoreVal=0,correctT="";
+let wrongList=[];
+
+function startTest(){
+ testSet=[...words].sort(()=>Math.random()-0.5).slice(0,20);
+ i=0;
+ scoreVal=0;
+ wrongList=[];
+ nextTest();
+}
+
+function nextTest(){
+ if(i>=testSet.length){
+  let wrongHTML="<h3>❌ Câu sai:</h3>";
+
+  if(wrongList.length===0){
+    wrongHTML+="<p>Không có 🎉</p>";
+  }else{
+    wrongList.forEach((w,idx)=>{
+      wrongHTML+=`<p>${idx+1}. ${w.question} → ❌ ${w.user} | ✅ ${w.correct}</p>`;
+    });
+  }
+
+  testQ.innerText="Kết thúc!";
+  testAns.innerHTML="";
+  score.innerHTML=`<h2>Điểm: ${scoreVal} / 20</h2>${wrongHTML}`;
+  return;
+ }
+
+ let q=testSet[i];
+ correctT=q.vi;
+ testQ.innerText=(i+1)+". "+q.ko;
+
+ let opts=[q.vi];
+ while(opts.length<4){
+  let r=words[Math.floor(Math.random()*words.length)].vi;
+  if(!opts.includes(r)) opts.push(r);
+ }
+ opts.sort(()=>Math.random()-0.5);
+
+ let labels=["A","B","C","D"];
+ testAns.innerHTML=opts.map((o,i)=>`<button class="answer ${labels[i].toLowerCase()}" onclick="checkT(this,'${o}')">${labels[i]}. ${o}</button>`).join("");
+}
+
+function checkT(btn,ans){
+ let buttons=document.querySelectorAll("#testAns button");
+ buttons.forEach(b=>b.disabled=true);
+
+ if(ans===correctT){
+  scoreVal++;
+  btn.classList.add("correct");
+  playCorrect();
+ } else {
+  btn.classList.add("wrong");
+  playWrong();
+
+  wrongList.push({
+    question:testSet[i].ko,
+    correct:correctT,
+    user:ans
+  });
+
+  buttons.forEach(b=>{
+   if(b.innerText.includes(correctT)) b.classList.add("correct");
+  });
+ }
+
+ i++;
+ setTimeout(nextTest,1000);
+}
+
+</script>
+
+</body>
+</html>
